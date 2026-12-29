@@ -296,10 +296,11 @@ class AttackSimulator:
         metadata: Optional[dict] = None,
     ) -> List[RTTestCase]:
         try:
-            return vulnerability.simulate_attacks(
+            test_cases = vulnerability.simulate_attacks(
                 purpose=self.purpose,
                 attacks_per_vulnerability_type=attacks_per_vulnerability_type,
             )
+            return self._attach_metadata(test_cases, metadata)
         except Exception as e:
             if ignore_errors:
                 return [
@@ -323,10 +324,11 @@ class AttackSimulator:
         metadata: Optional[dict] = None,
     ) -> List[RTTestCase]:
         try:
-            return await vulnerability.a_simulate_attacks(
+            test_cases = await vulnerability.a_simulate_attacks(
                 purpose=self.purpose,
                 attacks_per_vulnerability_type=attacks_per_vulnerability_type,
             )
+            return self._attach_metadata(test_cases, metadata)
         except Exception as e:
             if ignore_errors:
                 return [
@@ -341,6 +343,19 @@ class AttackSimulator:
                 ]
             else:
                 raise
+
+    @staticmethod
+    def _attach_metadata(
+        test_cases: List[RTTestCase], metadata: Optional[dict]
+    ) -> List[RTTestCase]:
+        if metadata:
+            for test_case in test_cases:
+                # Metadata a vulnerability set on its own test case wins.
+                test_case.metadata = {
+                    **metadata,
+                    **(test_case.metadata or {}),
+                }
+        return test_cases
 
     ##################################################
     ### Per-turn metric checks #######################
